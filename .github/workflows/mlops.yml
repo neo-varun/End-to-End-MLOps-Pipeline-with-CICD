@@ -1,0 +1,33 @@
+name: MLOps Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/**'
+      - 'src/**'
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install dependencies
+        run: |
+          pip install pandas scikit-learn mlflow dvc joblib fastapi uvicorn
+
+      - name: Run pipeline
+        run: dvc repro
+
+      - name: Check model exists
+        run: python -c "import joblib; joblib.load('models/model.pkl')"
+
+      - name: Run API test
+        run: |
+          uvicorn src.api.app:app &
+          sleep 5
+          curl -X POST http://127.0.0.1:8000/predict \
+          -H "Content-Type: application/json" \
+          -d '{"Product_ID":1001,"Price":50,"Promotion":1,"Day":15,"Month":6}'
